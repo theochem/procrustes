@@ -101,9 +101,10 @@ def generalized(
         array_aligned = [_orthogonal(arr, ref) for arr in array_list]
         # the mean
         new_ref = np.mean(array_aligned, axis=0)
-        # todo: double check if the error is defined in the right way
-        # the error
-        new_distance_gpa = np.square(ref - new_ref).sum()
+        # sum_{i < j} ||A_i T_i - A_j T_j||_F^2 = k * sum_i ||A_i T_i - mean||_F^2
+        new_distance_gpa = len(array_aligned) * sum(
+            np.square(arr - new_ref).sum() for arr in array_aligned
+        )
         if distance_gpa != np.inf and np.abs(new_distance_gpa - distance_gpa) < tol:
             break
         ref = new_ref

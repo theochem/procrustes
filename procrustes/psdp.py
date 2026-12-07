@@ -171,8 +171,8 @@ def psdp_projgrad(
 
     # Performing some precomputations
     aat = a@a.conj().T
-    x, _ = np.linalg.eig(aat)
-    max_eig = np.max(x) ** 2  # if they are complex, then need to take norm
+    x = np.linalg.eigvalsh(aat)
+    max_eig = np.max(x) ** 2
     bat = b@a.conj().T
 
     # Initialization of the algorithm
@@ -583,13 +583,9 @@ def psdp_peng(
         phi, multi_dot([u1.T, f, v1, sigma]) + multi_dot([sigma, v1.T, f.T, u1])
     )
 
-    # Perform Spectral Decomposition on S (here named s).
-    eigenvalues, unitary = np.linalg.eig(s)
-    eigenvalues_pos = [max(0, i) for i in eigenvalues]
-
     # Computing intermediate matrices required to construct the required
-    # optimal transformation.
-    p11 = multi_dot([unitary, np.diag(eigenvalues_pos), np.linalg.inv(unitary)])
+    # optimal transformation. P11 is S with its negative eigenvalues set to zero.
+    p11 = _make_positive(s)
     p12 = multi_dot([np.linalg.inv(sigma), v1.T, f.T, u2])
 
     # Checking if solution is possible.
@@ -786,7 +782,7 @@ def psdp_woodgate(
 
         # Check if positive semidefinite or if the algorithm has converged.
         if (
-            np.all(np.linalg.eigvals(le) >= 0)
+            np.all(np.linalg.eigvalsh(le) >= 0)
             or abs(sqrt(error[-1]) - sqrt(error[-2])) < 1e-5
         ):
             break
@@ -853,10 +849,11 @@ def _make_positive(arr: np.ndarray) -> np.ndarray:
     np.ndarray
         The re-constructed matrix.
     """
-    eigenvalues, unitary = np.linalg.eig(arr)
-    eigenvalues_pos = [max(0, i) for i in eigenvalues]
-    unitary_inv = np.linalg.inv(unitary)
-    return np.dot(unitary, np.dot(np.diag(eigenvalues_pos), unitary_inv))
+    # arr is symmetric, so use eigh: eig can return complex eigenpairs for a
+    # symmetric matrix because of rounding, and they make the result complex.
+    eigenvalues, unitary = np.linalg.eigh((arr + arr.T) / 2)
+    eigenvalues_pos = np.maximum(eigenvalues, 0)
+    return np.dot(unitary, np.dot(np.diag(eigenvalues_pos), unitary.T))
 
 
 def _find_gradient(e: np.ndarray, le: np.ndarray, g: np.ndarray) -> np.ndarray:

@@ -25,7 +25,7 @@ r"""Testings for PSDP (positive semi-definite Procrustes) module."""
 import numpy as np
 from numpy.testing import assert_almost_equal, assert_array_less
 
-from procrustes.psdp import psdp_opt, psdp_peng, psdp_projgrad, psdp_woodgate
+from procrustes.psdp import _make_positive, psdp_opt, psdp_peng, psdp_projgrad, psdp_woodgate
 
 
 def test_psdp_projgrad_identity(n=np.random.randint(50, 100)):
@@ -385,3 +385,23 @@ def test_psdp_opt_non_full_rank():
     res = psdp_opt(a=a, b=b)
     error = res["error"]
     assert_almost_equal(error, 0.0, decimal=2)
+
+
+def test_make_positive_nearly_symmetric():
+    r"""Test _make_positive with a matrix that is symmetric up to rounding."""
+    # np.linalg.eig gives the complex eigenvalues 1 +- 1e-15j for this matrix.
+    arr = np.array([[1.0, 1e-15, 0.0], [-1e-15, 1.0, 0.0], [0.0, 0.0, -1.0]])
+    result = _make_positive(arr)
+    assert np.isrealobj(result)
+    assert_almost_equal(result, np.diag([1.0, 1.0, 0.0]))
+
+
+def test_psdp_real_result():
+    r"""Test that the PSDP solvers give a real positive semidefinite S for real input."""
+    rng = np.random.default_rng(42)
+    a = rng.normal(size=(4, 6))
+    b = rng.normal(size=(4, 6))
+    for psdp in (psdp_opt, psdp_peng, psdp_projgrad, psdp_woodgate):
+        s = psdp(a=a, b=b)["s"]
+        assert np.isrealobj(s)
+        assert np.linalg.eigvalsh(s).min() > -1e-8

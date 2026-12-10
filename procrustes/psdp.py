@@ -163,17 +163,17 @@ def psdp_projgrad(
         "s_tol": 1e-5,
         # The minimum ratio of ||F_i - F_{i - 1}||_F with 1 + ||F_{i - 1}||_F, below which algorithm
         # terminates
-        "f_tol": 1e-12
+        "f_tol": 1e-12,
     }
 
     if options_dict:
         options.update(options_dict)
 
     # Performing some precomputations
-    aat = a@a.conj().T
+    aat = a @ a.conj().T
     x, _ = np.linalg.eig(aat)
     max_eig = np.max(x) ** 2  # if they are complex, then need to take norm
-    bat = b@a.conj().T
+    bat = b @ a.conj().T
 
     # Initialization of the algorithm
     i = 1
@@ -192,23 +192,23 @@ def psdp_projgrad(
         s_old = s
         f_old = f
         # Projected gradient step
-        s = _psd_proj(s - (s@aat - bat)/max_eig)
+        s = _psd_proj(s - (s @ aat - bat) / max_eig)
         f = s @ a - b
-        err[i] = np.linalg.norm(f, 'fro')
+        err[i] = np.linalg.norm(f, "fro")
 
         # Stop conditions to check if the algorithm should be terminated
 
         # If the ||F_i - F_{i - 1}||_F / (1 + ||F_old||_F) is lesser than some tolerance level,
         # then we terminate the algorithm, as there is not much improvement gain in the
         # optimisation problem for the extra iterations we perform
-        if np.linalg.norm(f - f_old, 'fro') / (1 + np.linalg.norm(f_old, 'fro')) < options["f_tol"]:
+        if np.linalg.norm(f - f_old, "fro") / (1 + np.linalg.norm(f_old, "fro")) < options["f_tol"]:
             break
 
         # If the ||S_i - S_{i - 1}||_F / ||S_1 - S_0||_F is lesser than some tolerance level,
         # then we terminate the algorithm. TODO: to decide if this is useful or not.
         if i == 1:
-            eps0 = np.linalg.norm(s - s_old, 'fro')
-        eps = np.linalg.norm(s - s_old, 'fro')
+            eps0 = np.linalg.norm(s - s_old, "fro")
+        eps = np.linalg.norm(s - s_old, "fro")
         if eps < options["s_tol"] * eps0:
             break
 
@@ -576,12 +576,8 @@ def psdp_peng(
     sigma = np.diag(singular_values)
 
     # Representing the intermediate matrix S.
-    phi = np.array(
-        [[1 / (i**2 + j**2) for i in singular_values] for j in singular_values]
-    )
-    s = np.multiply(
-        phi, multi_dot([u1.T, f, v1, sigma]) + multi_dot([sigma, v1.T, f.T, u1])
-    )
+    phi = np.array([[1 / (i**2 + j**2) for i in singular_values] for j in singular_values])
+    s = np.multiply(phi, multi_dot([u1.T, f, v1, sigma]) + multi_dot([sigma, v1.T, f.T, u1]))
 
     # Perform Spectral Decomposition on S (here named s).
     eigenvalues, unitary = np.linalg.eig(s)
@@ -593,9 +589,7 @@ def psdp_peng(
     p12 = multi_dot([np.linalg.inv(sigma), v1.T, f.T, u2])
 
     # Checking if solution is possible.
-    if np.linalg.matrix_rank(p11) != np.linalg.matrix_rank(
-        np.concatenate((p11, p12), axis=1)
-    ):
+    if np.linalg.matrix_rank(p11) != np.linalg.matrix_rank(np.concatenate((p11, p12), axis=1)):
         raise ValueError(
             "Rank mismatch. Symmetric positive semidefinite Procrustes problem has no solution."
         )
@@ -761,11 +755,7 @@ def psdp_woodgate(
     q = f.dot(g.T) + g.dot(f.T)
 
     # We define the functions L and f as in the paper.
-    func_l = (
-        lambda arr: (multi_dot([arr.T, arr, g, g.T]))
-        + (multi_dot([g, g.T, arr.T, arr]))
-        - q
-    )
+    func_l = lambda arr: (multi_dot([arr.T, arr, g, g.T])) + (multi_dot([g, g.T, arr.T, arr])) - q
 
     def func_f(arr):
         return (1 / 2) * (
@@ -785,10 +775,7 @@ def psdp_woodgate(
         error.append(compute_error(a=a, b=b, s=np.dot(e.T, e), t=np.eye(a.shape[1])))
 
         # Check if positive semidefinite or if the algorithm has converged.
-        if (
-            np.all(np.linalg.eigvals(le) >= 0)
-            or abs(sqrt(error[-1]) - sqrt(error[-2])) < 1e-5
-        ):
+        if np.all(np.linalg.eigvals(le) >= 0) or abs(sqrt(error[-1]) - sqrt(error[-2])) < 1e-5:
             break
 
         # Make all the eigenvalues of le positive and use it to compute d.
@@ -909,13 +896,12 @@ def _find_gradient(e: np.ndarray, le: np.ndarray, g: np.ndarray) -> np.ndarray:
     """
     n = e.shape[0]
     s = np.linalg.matrix_rank(e)
-    v = scipy.linalg.null_space(le.T).flatten()
-    d2 = np.outer(v, v)
+    if s == 0:
+        return np.zeros_like(e)
 
     p = _permutation_matrix(e)
     identity_z = np.eye(
-        (np.kron(e.dot(e.T), g.dot(g.T))).shape[0]
-        // (multi_dot([e, g, g.T, e.T])).shape[0]
+        (np.kron(e.dot(e.T), g.dot(g.T))).shape[0] // (multi_dot([e, g, g.T, e.T])).shape[0]
     )
     z = (
         np.kron(multi_dot([e, g, g.T]), e.T).dot(p)
@@ -924,8 +910,8 @@ def _find_gradient(e: np.ndarray, le: np.ndarray, g: np.ndarray) -> np.ndarray:
         + np.kron(e.dot(e.T), g.dot(g.T))
     )
 
-    x = z if s == n else z[: n * (n - s), : n * (n - s)]
-    identity_x = np.eye(x.shape[0] // le.shape[0])
+    x = z if s == n else z[: n * s, : n * s]
+    identity_x = np.eye(s)
     flattened_d1 = multi_dot(
         [
             np.linalg.pinv(x + np.kron(identity_x, le)),
@@ -933,11 +919,17 @@ def _find_gradient(e: np.ndarray, le: np.ndarray, g: np.ndarray) -> np.ndarray:
             e[:s, :].flatten(),
         ]
     )
+    d1 = flattened_d1.reshape(s, n)
 
     if s == n:
-        d = flattened_d1.reshape(s, n)
+        d = d1
     else:
-        d = np.concatenate((flattened_d1, d2), axis=0)
+        ns = scipy.linalg.null_space(le.T)
+        d2 = np.zeros((n - s, n), dtype=d1.dtype)
+        k = min(n - s, ns.shape[1])
+        if k > 0:
+            d2[:k, :] = ns[:, :k].T
+        d = np.concatenate((d1, d2), axis=0)
     return d
 
 
@@ -964,8 +956,7 @@ def _scale(e: np.ndarray, g: np.ndarray, q: np.ndarray) -> np.ndarray:
     alpha = sqrt(
         max(
             1e-9,
-            np.trace(multi_dot([e.T, e, q]))
-            / (2 * np.trace(multi_dot([e.T, e, e.T, e, g, g.T]))),
+            np.trace(multi_dot([e.T, e, q])) / (2 * np.trace(multi_dot([e.T, e, e.T, e, g, g.T]))),
         )
     )
     return alpha * e
@@ -1001,11 +992,7 @@ def _psd_proj(arr: np.ndarray, do_cholesky: bool = True) -> np.ndarray:
         return _make_positive(arr)
 
 
-def _init_procustes_projgrad(
-    a: np.ndarray,
-    b: np.ndarray,
-    choice: int = 0
-) -> np.ndarray:
+def _init_procustes_projgrad(a: np.ndarray, b: np.ndarray, choice: int = 0) -> np.ndarray:
     r"""Return the starting point of the transformation S of the projection gradient algorithm."""
 
     n, _ = a.shape
@@ -1017,15 +1004,15 @@ def _init_procustes_projgrad(
     s1t = np.linalg.lstsq(a.conj().T, b.conj().T, rcond=1)[0]
     s1 = s1t.conj().T
     s1 = _psd_proj(s1)
-    e1 = np.linalg.norm(s1@a-b, 'fro')
+    e1 = np.linalg.norm(s1 @ a - b, "fro")
 
     # Finding S2
     eps = 1e-6
     s2 = np.zeros((n, n))
     for i in range(n):
-        s2[i, i] = max(0, (a[i, :]@b[i, :].conj().T) / (np.linalg.norm(a[i, :])**2 + eps))
+        s2[i, i] = max(0, (a[i, :] @ b[i, :].conj().T) / (np.linalg.norm(a[i, :]) ** 2 + eps))
         # Adding eps to avoid 0 division
-    e2 = np.linalg.norm(s2@a-b, "fro")
+    e2 = np.linalg.norm(s2 @ a - b, "fro")
 
     s_init = None
 

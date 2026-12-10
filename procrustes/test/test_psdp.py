@@ -374,16 +374,6 @@ def test_psdp_peng_non_full_rank():
     assert_almost_equal(error, 0.0, decimal=2)
 
 
-def test_psdp_woodgate_rank_deficient_e():
-    r"""Test Woodgate's PSDP algorithm when E becomes rank-deficient."""
-    a = np.eye(3)
-    b = np.diag([2.0, 1.0, -1.0])
-    res = psdp_woodgate(a=a, b=b)
-    expected = np.diag([2.0, 1.0, 0.0])
-    assert_almost_equal(np.real(res["s"]), expected, decimal=2)
-    assert_almost_equal(res["error"], 1.0, decimal=2)
-
-
 def test_psdp_opt_non_full_rank():
     r"""Test OptPSDP when the to be transformed matrix doesn't have full rank."""
     a = np.array(

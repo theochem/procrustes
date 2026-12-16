@@ -74,7 +74,7 @@ def kopt_heuristic_single(
         raise ValueError(f"Argument p0 should be a square array. Given p0 shape={p0.shape}")
     if not np.all(np.logical_or(p0 == 0, p0 == 1)):
         raise ValueError("Elements of permutation matrix p0 can only be 0 or 1.")
-    if np.all(np.sum(p0, axis=0) != 1) or np.all(np.sum(p0, axis=1) != 1):
+    if np.any(np.sum(p0, axis=0) != 1) or np.any(np.sum(p0, axis=1) != 1):
         raise ValueError("Sum over rows or columns of p0 matrix isn't equal 1.")
 
     # check k
@@ -168,9 +168,9 @@ def kopt_heuristic_double(
     if not np.all(np.logical_or(p2 == 0, p2 == 1)):
         raise ValueError("Elements of permutation matrix p2 can only be 0 or 1.")
 
-    if np.all(np.sum(p1, axis=0) != 1) or np.all(np.sum(p1, axis=1) != 1):
+    if np.any(np.sum(p1, axis=0) != 1) or np.any(np.sum(p1, axis=1) != 1):
         raise ValueError("Sum over rows or columns of p1 matrix isn't equal 1.")
-    if np.all(np.sum(p2, axis=0) != 1) or np.all(np.sum(p2, axis=1) != 1):
+    if np.any(np.sum(p2, axis=0) != 1) or np.any(np.sum(p2, axis=1) != 1):
         raise ValueError("Sum over rows or columns of p2 matrix isn't equal 1.")
 
     # check k

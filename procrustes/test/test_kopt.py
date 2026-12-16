@@ -111,6 +111,21 @@ def test_kopt_heuristic_double_raises():
     assert_raises(ValueError, kopt_heuristic_double, np.sum, np.eye(5), np.eye(6) + 0.1, 3)
 
 
+@pytest.mark.parametrize(
+    "p",
+    [
+        np.array([[1, 1, 0], [0, 0, 0], [0, 0, 1]]),
+        np.array([[1, 0, 0], [1, 0, 0], [0, 0, 1]]),
+        np.array([[1, 0, 0], [0, 1, 0], [0, 0, 0]]),
+    ],
+)
+def test_kopt_heuristic_invalid_row_or_column_sum(p):
+    r"""Test k-opt heuristics reject matrices where only some rows or columns don't sum to 1."""
+    assert_raises(ValueError, kopt_heuristic_single, np.sum, p, 2)
+    assert_raises(ValueError, kopt_heuristic_double, lambda *_: 0.0, p, np.eye(3), 2)
+    assert_raises(ValueError, kopt_heuristic_double, lambda *_: 0.0, np.eye(3), p, 2)
+
+
 @pytest.mark.parametrize("m, n", np.random.randint(5, 7, (2, 2)))
 def test_kopt_heuristic_double_identity(m, n):
     r"""Test k-opt heuristic double search algorithm with identity permutation."""

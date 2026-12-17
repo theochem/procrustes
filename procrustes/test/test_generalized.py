@@ -83,6 +83,33 @@ def test_generalized_invalid():
     assert_raises(ValueError, generalized, arr_list, None, 1.0e-7, n_iter=-5)
 
 
+def test_generalized_nonmatching_distance():
+    """Test that generalized() returns the pairwise GPA distance for non-identical shapes."""
+    # Two scaled identity matrices cannot be aligned to zero error.
+    arr_a = np.eye(2)
+    arr_b = 10.0 * np.eye(2)
+    aligned, distance = generalized([arr_a, arr_b])
+    expected = np.square(aligned[0] - aligned[1]).sum()
+    assert_almost_equal(distance, expected, decimal=10)
+    assert_almost_equal(distance, 162.0, decimal=10)
+
+    # Three rotated + perturbed matrices: returned distance must match sum_{i<j} ||A_i - A_j||_F^2.
+    base = np.array([[5.0, 0.0], [8.0, 0.0], [5.0, 5.0]])
+    arr_list = [
+        base,
+        np.dot(base + np.array([[0.3, -0.2], [0.0, 0.1], [-0.4, 0.2]]), _rotation(35)),
+        np.dot(base + np.array([[-0.1, 0.4], [0.2, -0.3], [0.1, -0.1]]), _rotation(110)),
+    ]
+    aligned_3, distance_3 = generalized(arr_list, tol=1.0e-10, n_iter=200)
+    expected_3 = sum(
+        np.square(aligned_3[i] - aligned_3[j]).sum()
+        for i in range(len(aligned_3))
+        for j in range(i + 1, len(aligned_3))
+    )
+    assert_almost_equal(distance_3, expected_3, decimal=10)
+    assert distance_3 > 0.5
+
+
 def _rotation(degree):
     """Generate the rotation matrix."""
     theta = np.radians(degree)
